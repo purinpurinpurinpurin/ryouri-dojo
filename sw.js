@@ -1,9 +1,9 @@
 // 電波がない時でも動くように、アプリのファイルをスマホの中に控えておく仕組み。
 // アプリや問題を直したら VERSION の数字を上げる(スマホ側が新しい物を取り直す)。
-const VERSION = 2;
+const VERSION = 3;
 const CACHE = 'ryouri-dojo-v' + VERSION;
 const FILES = [
-  './', './index.html', './manifest.json', './js/logic.js', './data/lessons.js', './data/ratios.js', './data/sauces.js', './data/dishes.js', './data/quiz.js', './data/quiz_more1.js', './data/quiz_more2.js', './data/quiz_more3.js', './data/quiz_more4.js', './data/quiz_more5.js', './data/quiz_more6.js', './data/quiz_more7.js', './data/quiz_more8.js', './data/quiz_more9.js', './data/quiz_more10.js', './data/quiz_more11.js', './data/quiz_more12.js', './data/quiz_more13.js', './data/quiz_more14.js', './data/quiz_more15.js', './data/quiz_more16.js', './data/quiz_more17.js', './data/quiz_more18.js', './data/quiz_more19.js', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'
+  './', './index.html', './manifest.json', './js/logic.js', './data/lessons.js', './data/ratios.js', './data/sauces.js', './data/dishes.js', './data/quiz.js', './data/quiz_more1.js', './data/quiz_more2.js', './data/quiz_more3.js', './data/quiz_more4.js', './data/quiz_more5.js', './data/quiz_more6.js', './data/quiz_more7.js', './data/quiz_more8.js', './data/quiz_more9.js', './data/quiz_more10.js', './data/quiz_more11.js', './data/quiz_more12.js', './data/quiz_more13.js', './data/quiz_more14.js', './data/quiz_more15.js', './data/quiz_more16.js', './data/quiz_more17.js', './data/quiz_more18.js', './data/quiz_more19.js', './data/quiz_more20.js', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', e => {
