@@ -1,0 +1,16 @@
+{
+  "name": "料理段取り道場",
+  "short_name": "料理道場",
+  "description": "3品の段取り・包丁・調味料の割合・栄養を覚えて、料理中に何も見なくても作れるようにする練習アプリ",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f1e9",
+  "theme_color": "#7a4a24",
+  "lang": "ja",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
