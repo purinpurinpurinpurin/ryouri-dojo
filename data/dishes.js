@@ -149,7 +149,7 @@ window.DISHES = [
   steps: [S(0, 2, false, 'hi_nashi', 'にんじんを細切りにして、もやしと耐熱容器に入れる', 'ゆでずにレンジで作る'), S(2, 3, 'renji', 'kaden', 'ラップをして電子レンジ600Wで3分', 'コンロを使わないので主菜と同時に作れる'), S(5, 1, false, 'hi_nashi', '水けを切ってごま油・スープの素・塩・ごまであえる', '水けを切ると味がぼやけない')] },
 { id: 'shiomomi', name: '塩もみキャベツ', type: 'side', minutes: 5, kcal: 20, veg: 80, protein: false, heavy: false, base: null,
   ingredients: [['キャベツ', '3枚'], ['塩', '小さじ1/3'], ['塩昆布(あれば)', '少し']], ratio: null, spoons: [['塩', '小さじ1/3'], ['ごま油', '少し']], cuts: ['zaku'],
-  steps: [S(0, 2, false, 'hi_nashi', 'キャベツをざく切りにして塩をもみこむ', '最初に作って置いておくと味がなじむ'), S(2, 2, false, 'hi_nashi', '5分以上おいて水けをしぼり、ごま油をたらす', '置いている間にほかの料理')] },
+  steps: [S(0, 2, false, 'hi_nashi', 'キャベツをざく切りにして塩をもみこむ', '最初に作って置いておくと味がなじむ'), S(2, 2, false, 'hi_nashi', '2分ほどおいて水けをしぼり、ごま油をたらす', '置いている間にほかの料理')] },
 { id: 'tomato', name: 'トマトと玉ねぎのサラダ', type: 'side', minutes: 5, kcal: 50, veg: 110, protein: false, heavy: false, base: null,
   ingredients: [['トマト', '2個'], ['玉ねぎ', '1/8個']], ratio: 'nihaizu', spoons: [['酢', '大さじ1'], ['醤油', '大さじ1'], ['オリーブ油かごま油', '小さじ1']], cuts: ['kushi', 'usugiri'],
   steps: [S(0, 3, false, 'hi_nashi', 'トマトをくし切り、玉ねぎを薄切りにして水にさらす', '玉ねぎは水にさらすと辛みが抜ける'), S(3, 1, false, 'hi_nashi', 'ドレッシングを合わせてかける', '食べる直前に')] },

@@ -127,15 +127,32 @@ const SCAT = { wa: '和のたれ', you: '洋風ソース', chuka: '中華', asia
 // ── 保存(壊れていたら控えに残して新しく始める) ──
 let S, LOAD_NOTE = '', SAVE_WARNED = false;
 function fresh() { return { v: 1, history: [], review: {}, skip: {}, stats: { n: 0, ok: 0 }, read: {}, sauceOk: {} }; }
+// 中身の形をそろえる(読み込んだ時・控えから戻した時・もう片方の窓から読み直した時に使う)
+function fixS(o) {
+  const O = x => x && typeof x === 'object' && !Array.isArray(x);
+  if (!O(o)) throw 0;
+  const s = Object.assign(fresh(), o);
+  s.history = Array.isArray(s.history) ? s.history.filter(x => O(x) && typeof x.date === 'string' && SLOTS[x.slot] && Array.isArray(x.ids)) : [];
+  for (const k of ['review', 'skip', 'read', 'sauceOk']) if (!O(s[k])) s[k] = {};
+  for (const k of Object.keys(s.review)) { const x = s.review[k]; if (!O(x) || typeof x.due !== 'string' || !isFinite(x.level)) delete s.review[k]; }
+  s.stats = O(s.stats) ? { n: Number(s.stats.n) || 0, ok: Number(s.stats.ok) || 0 } : { n: 0, ok: 0 };
+  return s;
+}
 (function load() {
   const txt = localStorage.getItem(KEY);
   S = fresh();
   if (txt) {
-    try { S = Object.assign(fresh(), JSON.parse(txt)); }
+    try { S = fixS(JSON.parse(txt)); }
     catch (e) { try { localStorage.setItem(KEY + '_broken_' + Date.now(), txt); } catch (e2) {} LOAD_NOTE = '前の記録がうまく読めなかったので、控えに残して新しく始めました。'; }
   }
 })();
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { if (!SAVE_WARNED) { SAVE_WARNED = true; alert('記録を保存できませんでした。'); } } }
+// 同じアプリを2つ開いた時、古い中身で上書きしないように、もう片方の保存を読み直す
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('storage', e => {
+  if (e.key !== KEY || !e.newValue) return;
+  try { const s = JSON.parse(e.newValue); if (s && typeof s === 'object' && !Array.isArray(s)) S = fixS(s); } catch (_) {}
+});
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); // 「戻る」で古い画面が復活した時は読み直す
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 1800); }
 const today = () => RD.dayKey(Date.now());
 
@@ -272,8 +289,10 @@ function sauceQuestions(n) {
   return out;
 }
 
+let MADE = null; // 見ていた献立(0時をまたいでも、作った日の献立で記録するため)
 V.meal = (slot) => {
-  const d = today(), m = plan(d)[slot], ds = m.ids.map(i => DBY[i]), sc = RD.buildSchedule(ds);
+  const d = today(), m = plan(d)[slot]; MADE = { d, slot, ids: m.ids, at: Date.now() };
+  const ds = m.ids.map(i => DBY[i]), sc = RD.buildSchedule(ds);
   return `<h2>今日の${SLOTS[slot]}ご飯</h2>
   ${m.relaxed ? `<div class="warn">${esc(m.relaxed)}</div>` : ''}
   <div class="card">${ds.map(x => `<div><span class="tag">${TYPES[x.type]}</span><a href="#" onclick="go('dish','${x.id}');return false">${esc(x.name)}</a> <span class="muted">${x.minutes}分・${x.kcal}kcal・野菜${x.veg}g</span></div>`).join('')}
@@ -295,7 +314,8 @@ V.made = (slot) => `<h2>${SLOTS[slot]}ご飯、おつかれさまでした</h2><
   <div class="row"><button class="main-btn" onclick="saveMade('${slot}','good')">うまくいった</button><button class="sub-btn" onclick="saveMade('${slot}','soso')">いまいち</button></div>
   <p class="muted">ひと言メモ(どこで手が止まったか、など。空でもいい)</p><textarea id="memo"></textarea></div>`;
 function saveMade(slot, rate) {
-  const d = today(), m = plan(d)[slot];
+  const seen = MADE && MADE.slot === slot && MADE.d !== today() && Date.now() - MADE.at < 6 * 3600 * 1000;
+  const d = seen ? MADE.d : today(), m = seen ? MADE : plan(d)[slot];
   if (!S.history.some(x => x.date === d && x.slot === slot)) S.history.push({ date: d, slot, ids: m.ids, rate, memo: ($('memo') || {}).value || '', at: Date.now() });
   save(); toast(rate === 'good' ? 'いいですね！その調子です' : '記録しました。次はきっと楽になります'); go('home');
 }
@@ -343,10 +363,10 @@ V.log = () => {
   <label class="sub-btn">控えから戻す<input type="file" accept=".json" style="display:none" onchange="importData(this)"></label>
   <p class="muted">PCを替える時や、ブラウザの記録が消えた時に使います。</p></div>`;
 };
-function exportData() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' })); a.download = '料理段取り道場_控え_' + today() + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function exportData() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' })); a.download = '料理段取り道場_控え_' + today() + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
 function importData(inp) {
   const f = inp.files[0]; if (!f) return;
-  f.text().then(t => { const o = JSON.parse(t); if (!o || !Array.isArray(o.history)) throw 0; if (!confirm('今の記録を、控えの内容で置きかえます。よろしいですか？')) return; S = Object.assign(fresh(), o); save(); toast('控えから戻しました'); go('log'); }).catch(() => alert('このファイルは読めませんでした。'));
+  f.text().then(t => { const o = JSON.parse(t); if (!o || !Array.isArray(o.history)) throw 0; if (!confirm('今の記録を、控えの内容で置きかえます。よろしいですか？')) return; const nw = fixS(o); try { localStorage.setItem(KEY + '_before_restore', JSON.stringify(S)); } catch (e2) {} S = nw; save(); toast('控えから戻しました'); go('log'); }).catch(() => alert('このファイルは読めませんでした。'));
 }
 
 // ── 問題 ──
@@ -397,7 +417,8 @@ function answer(i) {
   q.choices.forEach((_, k) => { const b = $('c' + k); b.disabled = true; if (k === q.answer) b.classList.add('ok'); else if (k === i) b.classList.add('ng'); });
   S.stats.n++; if (ok) { S.stats.ok++; QZ.ok++; }
   if (q.id) {
-    if (ok && S.review[q.id]) { const r = RD.nextReview(S.review[q.id].level, d); if (S.review[q.id].level >= 5) delete S.review[q.id]; else S.review[q.id] = r; }
+    if (ok && S.review[q.id] && S.review[q.id].due > d) { /* 復習の日より前の正解では段階を進めない */ }
+    else if (ok && S.review[q.id]) { const r = RD.nextReview(S.review[q.id].level, d); if (S.review[q.id].level >= 5) delete S.review[q.id]; else S.review[q.id] = r; }
     else if (!ok) S.review[q.id] = { level: 0, due: RD.addDays(d, 1) };
   }
   save();
