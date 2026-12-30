@@ -103,6 +103,17 @@ textarea{width:100%;font-size:17px;font-family:inherit;padding:8px 10px;border:2
 <script src="data/dishes3h.js"></script>
 <script src="data/dishes3i.js"></script>
 <script src="data/dishes3j.js"></script>
+<script src="data/dishes4a.js"></script>
+<script src="data/dishes4b.js"></script>
+<script src="data/dishes4c.js"></script>
+<script src="data/dishes4d.js"></script>
+<script src="data/dishes4e.js"></script>
+<script src="data/dishes4f.js"></script>
+<script src="data/dishes4g.js"></script>
+<script src="data/dishes4h.js"></script>
+<script src="data/dishes4i.js"></script>
+<script src="data/dishes4j.js"></script>
+<script src="data/dishes4k.js"></script>
 <script src="data/quiz.js"></script>
 <script src="data/quiz_more1.js"></script>
 <script src="data/quiz_more2.js"></script>
@@ -124,6 +135,9 @@ textarea{width:100%;font-size:17px;font-family:inherit;padding:8px 10px;border:2
 <script src="data/quiz_more18.js"></script>
 <script src="data/quiz_more19.js"></script>
 <script src="data/quiz_more20.js"></script>
+<script src="data/quiz_more21.js"></script>
+<script src="data/quiz_more22.js"></script>
+<script src="data/quiz_more23.js"></script>
 <script>
 const KEY = 'ryouri_dojo_v1';
 const $ = (id) => document.getElementById(id);
@@ -370,13 +384,14 @@ V.lesson = (id) => {
 };
 
 // ── 料理の一覧(種類・道具でしぼる、探す、並べかえる) ──
-const DL = { type: '', tool: '', q: '', sort: 'std', y: 0 };
+const DL = { type: '', tool: '', base: '', q: '', sort: 'std', y: 0 };
+const BASES = { chicken: '鶏肉', pork: '豚肉', beef: '牛肉', fish: '魚介', tofu: '豆腐', egg: '卵' };
 const DSORT = { std: '標準', minutes: '早くできる順', kcal: 'カロリーが低い順', veg: '野菜が多い順' };
 const hira = (t) => String(t).replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).toLowerCase();
 const DKEY = Object.fromEntries(DISHES.map(d => [d.id, hira(d.name + ' ' + d.ingredients.map(x => x[0]).join(' ') + ' ' + d.spoons.map(x => x[0]).join(' '))]));
 function dishHit(skip) {
   const w = hira(DL.q).split(/[\s　]+/).filter(Boolean);
-  return DISHES.filter(d => (skip === 'type' || !DL.type || d.type === DL.type) && (skip === 'tool' || !DL.tool || toolsOf(d).includes(DL.tool)) && w.every(x => DKEY[d.id].includes(x)));
+  return DISHES.filter(d => (skip === 'type' || !DL.type || d.type === DL.type) && (skip === 'tool' || !DL.tool || toolsOf(d).includes(DL.tool)) && (skip === 'base' || !DL.base || (d.type === 'main' && d.base === DL.base)) && w.every(x => DKEY[d.id].includes(x)));
 }
 function dishRows() {
   const order = Object.keys(TYPES), xs = dishHit();
@@ -393,11 +408,11 @@ function dishTabs() {
   const tab = (k, v, n, c) => `<button class="${DL[k] === v ? 'on' : ''}" onclick="setDL('${k}','${v}')">${n}${c == null ? '' : `(${c})`}</button>`;
   const a = dishHit('type'), b = dishHit('tool');
   return `<div class="tabs">${tab('type', '', 'ぜんぶ', a.length)}${Object.entries(TYPES).map(([k, n]) => tab('type', k, n, a.filter(d => d.type === k).length)).join('')}</div>
-  <div class="tabs">${tab('tool', '', '道具ぜんぶ', b.length)}${Object.entries(TOOLS).map(([k, n]) => tab('tool', k, n, b.filter(d => toolsOf(d).includes(k)).length)).join('')}</div>
+  <div class="tabs">${tab('tool', '', '道具ぜんぶ', b.length)}${Object.entries(TOOLS).map(([k, n]) => tab('tool', k, n, b.filter(d => toolsOf(d).includes(k)).length)).join('')}</div>${DL.type && DL.type !== 'main' ? '' : (c => `<div class="tabs">${tab('base', '', '主菜の材料ぜんぶ')}${Object.entries(BASES).map(([k, n]) => tab('base', k, n, c.filter(d => d.type === 'main' && d.base === k).length)).join('')}</div>`)(dishHit('base'))}
   <div class="tabs">${Object.entries(DSORT).map(([k, n]) => tab('sort', k, n)).join('')}</div>`;
 }
 function drawDL() { $('dtabs').innerHTML = dishTabs(); $('dlist').innerHTML = dishRows(); }
-function setDL(k, v) { DL[k] = v; drawDL(); }
+function setDL(k, v) { DL[k] = v; if (k === 'type' && v && v !== 'main') DL.base = ''; drawDL(); }
 function openDish(id) { DL.y = window.scrollY || 0; go('dish', id); }
 function backToList() { const y = DL.y; go('dishes'); window.scrollTo(0, y); }
 V.dishes = () => `<h2>📖 料理の一覧</h2>
