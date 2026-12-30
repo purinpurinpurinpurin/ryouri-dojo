@@ -34,7 +34,7 @@
     const all = [];
     for (const a of mains) for (const b of sides) for (const c of soups) all.push([a, b, c]);
     if (!all.length) return { ids: [], relaxed: '料理が足りません' };
-    const key = (m) => hash(date + slot + m.map(d => d.id).join());
+    const K = new Map(all.map(m => [m, hash(date + slot + m.map(d => d.id).join())])), key = (m) => K.get(m); // 品数が増えても遅くならないよう先に1回だけ計算
     all.sort((x, y) => key(x) - key(y) || (x.map(d => d.id).join() < y.map(d => d.id).join() ? -1 : 1));
     // 後ろの条件から1つずつ外していく
     for (let drop = 0; drop <= rules.length; drop++) {
