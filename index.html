@@ -114,6 +114,9 @@ textarea{width:100%;font-size:17px;font-family:inherit;padding:8px 10px;border:2
 <script src="data/dishes4i.js"></script>
 <script src="data/dishes4j.js"></script>
 <script src="data/dishes4k.js"></script>
+<script src="data/dishes5a.js"></script>
+<script src="data/dishes5b.js"></script>
+<script src="data/dishes5c.js"></script>
 <script src="data/quiz.js"></script>
 <script src="data/quiz_more1.js"></script>
 <script src="data/quiz_more2.js"></script>
@@ -423,7 +426,7 @@ V.dish = (id) => {
   const d = DBY[id]; if (!d) return V.dishes();
   const r = d.ratio && RBY[d.ratio];
   return `<h2>${esc(d.name)}</h2><p>${toolTags(d)}</p><p class="muted">${TYPES[d.type]}・${d.minutes}分・1人分 だいたい${d.kcal}kcal・野菜${d.veg}g</p>
-  <div class="card"><h3>材料(2人分)</h3><ul>${d.ingredients.map(x => `<li>${esc(x[0])} … ${esc(x[1])}</li>`).join('')}</ul>
+  <div class="card"><h3>材料(2人分)</h3><ul>${d.ingredients.filter(x => !d.spoons.some(y => y[0] === x[0] && y[1] === x[1])).map(x => `<li>${esc(x[0])} … ${esc(x[1])}</li>`).join('')}</ul>
   <h3>調味料</h3>${r ? `<p>割合: <b>${esc(RD.ratioText(r))}</b>(${esc(r.name)})</p>` : ''}<ul>${d.spoons.map(x => `<li>${esc(x[0])} … ${esc(x[1])}</li>`).join('')}</ul>
   ${d.cuts.length ? `<h3>使う切り方</h3><p>${d.cuts.map(c => esc(CUT[c][2])).join('・')}</p>` : ''}
   <h3>手順</h3><table class="tl">${d.steps.map(s => `<tr><td>${s.at}分〜</td><td>${devTag(s.dev)}${esc(s.text)}<div class="why">なぜ: ${esc(s.why)}〔${esc(KATA[s.kata] || '')}〕</div></td></tr>`).join('')}</table></div>
