@@ -32,6 +32,13 @@ main{max-width:880px;margin:0 auto;padding:16px 16px 60px}
 .tabs button{border:2px solid #d3d9e8;background:#fff;border-radius:999px;padding:6px 12px;font-size:15px;cursor:pointer;font-family:inherit}
 .tabs button.on{background:#7a4a24;color:#fff;border-color:#7a4a24}
 input[type=search]{width:100%;font-size:17px;padding:10px;border:2px solid #d3d9e8;border-radius:10px;margin:6px 0 12px;box-sizing:border-box;font-family:inherit}
+.dlwrap{background:#fff;border-radius:14px;padding:4px 10px;box-shadow:0 1px 4px #0001}
+.dl{font-size:15px;margin:0}.dl th{position:static;font-size:13px;white-space:nowrap}.dl td.n,.dl th.n{text-align:right;white-space:nowrap}
+.dl tr.r{cursor:pointer}.dl tr.r:hover{background:#fbf6ee}
+.dl button{background:none;border:none;padding:0;font:inherit;font-weight:bold;color:#7a4a24;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.dl small{color:#777;display:block;line-height:1.4}
+.tag.pan{background:#fde2d6;color:#c2410c}.tag.pot{background:#e6eef0;color:#36616b}.tag.pressure{background:#ece3f7;color:#5b3a91}.tag.none{background:#eee;color:#555}
+@media (max-width:560px){.dl td,.dl th{padding:6px 3px}.dl .hide{display:none}}
 .sheet td:first-child{width:34%}.sheet td:nth-child(2){width:33%}
 .qi{padding:10px 14px;margin:8px 0}.qi .ans{color:#2f6b45;font-weight:bold;margin:4px 0}
 .hideans .qi .ans,.hideans .qi .why{filter:blur(6px);cursor:pointer}.hideans .qi:active .ans,.hideans .qi:active .why,.hideans .qi:hover .ans,.hideans .qi:hover .why{filter:none}
@@ -86,6 +93,16 @@ textarea{width:100%;font-size:17px;font-family:inherit;padding:8px 10px;border:2
 <script src="data/sauces.js"></script>
 <script src="data/dishes.js"></script>
 <script src="data/dishes2.js"></script>
+<script src="data/dishes3a.js"></script>
+<script src="data/dishes3b.js"></script>
+<script src="data/dishes3c.js"></script>
+<script src="data/dishes3d.js"></script>
+<script src="data/dishes3e.js"></script>
+<script src="data/dishes3f.js"></script>
+<script src="data/dishes3g.js"></script>
+<script src="data/dishes3h.js"></script>
+<script src="data/dishes3i.js"></script>
+<script src="data/dishes3j.js"></script>
 <script src="data/quiz.js"></script>
 <script src="data/quiz_more1.js"></script>
 <script src="data/quiz_more2.js"></script>
@@ -116,6 +133,16 @@ const RBY = Object.fromEntries(RATIOS.map(r => [r.id, r]));
 const QBY = Object.fromEntries(QUIZ.map(q => [q.id, q]));
 // 使う器具の印(コンロ2口・電子レンジ1台・ノンフライヤー1台)
 const DEV_TAG = { fire: ['fire', '🔥コンロ'], renji: ['renji', '📦レンジ'], fryer: ['fryer', '🍗ノンフライヤー'] };
+// 主に使う道具。新しい料理カードは tool に書いてある。最初の60品はここで決める
+const TOOLS = { pan: '🍳フライパン', pot: '🍲鍋', pressure: '♨️圧力鍋', fryer: '🍗ノンフライヤー', renji: '📦レンジ', none: '🔪火を使わない' };
+const TOOL_OLD = { shogayaki: ['pan'], yasaiitame: ['pan'], mabo: ['pan'], sukiyaki: ['pan'], champuru: ['pan', 'renji'], niratama: ['pan'], oyakodon: ['pan'], butatomato: ['pan'], nikudofu: ['pan'], chanchan: ['pan'], ebitama: ['pan'], kinpira: ['pan'], tamagoyaki: ['pan'] };
+function toolsOf(d) {
+  if (d.tool && d.tool.length) return d.tool;
+  if (TOOL_OLD[d.id]) return TOOL_OLD[d.id];
+  const v = [...new Set(d.steps.map(s => s.dev).filter(Boolean))].map(x => x === 'fire' ? 'pot' : x).sort((a, b) => (a === 'renji') - (b === 'renji'));
+  return v.length ? v : ['none'];
+}
+function toolTags(d) { return toolsOf(d).map(t => `<span class="tag ${t}">${TOOLS[t] || esc(t)}</span>`).join(''); }
 function devTag(d) { const t = DEV_TAG[d]; return t ? `<span class="tag ${t[0]}">${t[1]}</span>` : ''; }
 const KATA = {}, CUT = {};
 LESSONS.forEach(l => (l.b || []).forEach(b => { if (b[0] === 'kata') KATA[b[1]] = b[2]; if (b[0] === 'cut') CUT[b[1]] = b; }));
@@ -184,6 +211,7 @@ V.home = () => {
   return `${LOAD_NOTE ? `<div class="warn">${LOAD_NOTE}</div>` : ''}
   <div class="sec">今日の献立(${d})</div>
   <div class="grid">${mealCard('lunch')}${mealCard('dinner')}</div>
+  <div class="grid" style="margin-top:12px"><button class="btn" onclick="go('dishes')"><b>📖 料理の一覧(${DISHES.length}品)</b><small>フライパン・鍋・圧力鍋・ノンフライヤーなど、道具や材料で探せます</small></button></div>
   <p class="muted">作る前に献立を開いて、段取りと割合を頭に入れてから台所へ。料理中は見なくて大丈夫なように練習しましょう。</p>
   <div class="sec">練習</div>
   <div class="grid">
@@ -200,7 +228,6 @@ V.home = () => {
   <div class="grid">
     <button class="btn" onclick="go('sauces')"><b>🧂 調味料帳</b><small>自作のたれ・ソース ${SAUCES.length}種類(覚えた ${Object.keys(S.sauceOk || {}).filter(k => SBY[k]).length})</small></button>
     <button class="btn" onclick="go('sheet')"><b>📋 割合の早見表</b><small>基本の割合と自作調味料を1行ずつ一覧で</small></button>
-    <button class="btn" onclick="go('dishes')"><b>📖 料理カード</b><small>${DISHES.length}品の材料・割合・手順</small></button>
     <button class="btn" onclick="go('log')"><b>📝 記録と控え</b><small>作った献立 ${S.history.length}回・正解率 ${S.stats.n ? Math.round(S.stats.ok / S.stats.n * 100) : 0}%</small></button>
   </div>${ON_WEB ? `<p class="ready" id="offlineNote">${SW_READY ? '📶 準備OK: 電波がなくても使えます' : '📶 電波なしで使う準備をしています…'}</p>` : ''}`;
 };
@@ -342,17 +369,50 @@ V.lesson = (id) => {
   <button class="main-btn" onclick="startQuiz('cat','${id}')">この章の問題をやる</button>`;
 };
 
-V.dishes = () => `<h2>料理カード</h2>${Object.entries(TYPES).map(([t, n]) => `<div class="sec">${n}</div><div class="grid">${DISHES.filter(d => d.type === t).map(d => `<button class="btn" onclick="go('dish','${d.id}')"><b>${esc(d.name)} ${d.heavy ? '<span class="tag fire">こってり</span>' : ''}</b><small>${d.minutes}分・${d.kcal}kcal・野菜${d.veg}g</small></button>`).join('')}</div>`).join('')}`;
+// ── 料理の一覧(種類・道具でしぼる、探す、並べかえる) ──
+const DL = { type: '', tool: '', q: '', sort: 'std', y: 0 };
+const DSORT = { std: '標準', minutes: '早くできる順', kcal: 'カロリーが低い順', veg: '野菜が多い順' };
+const hira = (t) => String(t).replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).toLowerCase();
+const DKEY = Object.fromEntries(DISHES.map(d => [d.id, hira(d.name + ' ' + d.ingredients.map(x => x[0]).join(' ') + ' ' + d.spoons.map(x => x[0]).join(' '))]));
+function dishHit(skip) {
+  const w = hira(DL.q).split(/[\s　]+/).filter(Boolean);
+  return DISHES.filter(d => (skip === 'type' || !DL.type || d.type === DL.type) && (skip === 'tool' || !DL.tool || toolsOf(d).includes(DL.tool)) && w.every(x => DKEY[d.id].includes(x)));
+}
+function dishRows() {
+  const order = Object.keys(TYPES), xs = dishHit();
+  if (DL.sort === 'std') xs.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+  else xs.sort((a, b) => DL.sort === 'veg' ? b.veg - a.veg : a[DL.sort] - b[DL.sort]);
+  if (!xs.length) return '<p class="muted">見つかりませんでした。しぼりこみを「ぜんぶ」にもどすか、別の言葉で探してみてください。</p>';
+  let last = '';
+  return `<p class="muted">${xs.length}品(全部で${DISHES.length}品)・名前を押すと、材料と作り方が出ます</p><div class="dlwrap"><table class="dl"><tr><th>料理</th><th class="n">時間</th><th class="n">カロリー</th><th class="n">野菜</th></tr>${xs.map(d => {
+    const head = DL.sort === 'std' && d.type !== last ? `<tr><th colspan="4">${TYPES[d.type]}(${xs.filter(x => x.type === d.type).length}品)</th></tr>` : ''; last = d.type;
+    return head + `<tr class="r" onclick="openDish('${d.id}')"><td><button>${esc(d.name)}</button> ${toolTags(d)}${d.heavy ? '<span class="tag fire">こってり</span>' : ''}<small>${esc(d.ingredients.slice(0, 4).map(x => x[0]).join('・'))}</small></td><td class="n">${d.minutes}分</td><td class="n">${d.kcal}</td><td class="n">${d.veg}g</td></tr>`;
+  }).join('')}</table></div>`;
+}
+function dishTabs() {
+  const tab = (k, v, n, c) => `<button class="${DL[k] === v ? 'on' : ''}" onclick="setDL('${k}','${v}')">${n}${c == null ? '' : `(${c})`}</button>`;
+  const a = dishHit('type'), b = dishHit('tool');
+  return `<div class="tabs">${tab('type', '', 'ぜんぶ', a.length)}${Object.entries(TYPES).map(([k, n]) => tab('type', k, n, a.filter(d => d.type === k).length)).join('')}</div>
+  <div class="tabs">${tab('tool', '', '道具ぜんぶ', b.length)}${Object.entries(TOOLS).map(([k, n]) => tab('tool', k, n, b.filter(d => toolsOf(d).includes(k)).length)).join('')}</div>
+  <div class="tabs">${Object.entries(DSORT).map(([k, n]) => tab('sort', k, n)).join('')}</div>`;
+}
+function drawDL() { $('dtabs').innerHTML = dishTabs(); $('dlist').innerHTML = dishRows(); }
+function setDL(k, v) { DL[k] = v; drawDL(); }
+function openDish(id) { DL.y = window.scrollY || 0; go('dish', id); }
+function backToList() { const y = DL.y; go('dishes'); window.scrollTo(0, y); }
+V.dishes = () => `<h2>📖 料理の一覧</h2>
+  <input type="search" id="dq" placeholder="料理名・材料で探す(例: 鶏、なす、キャベツ)" value="${esc(DL.q)}" oninput="DL.q=this.value;drawDL()">
+  <div id="dtabs">${dishTabs()}</div><div id="dlist">${dishRows()}</div>`;
 
 V.dish = (id) => {
   const d = DBY[id]; if (!d) return V.dishes();
   const r = d.ratio && RBY[d.ratio];
-  return `<h2>${esc(d.name)}</h2><p class="muted">${TYPES[d.type]}・${d.minutes}分・1人分 だいたい${d.kcal}kcal・野菜${d.veg}g</p>
+  return `<h2>${esc(d.name)}</h2><p>${toolTags(d)}</p><p class="muted">${TYPES[d.type]}・${d.minutes}分・1人分 だいたい${d.kcal}kcal・野菜${d.veg}g</p>
   <div class="card"><h3>材料(2人分)</h3><ul>${d.ingredients.map(x => `<li>${esc(x[0])} … ${esc(x[1])}</li>`).join('')}</ul>
   <h3>調味料</h3>${r ? `<p>割合: <b>${esc(RD.ratioText(r))}</b>(${esc(r.name)})</p>` : ''}<ul>${d.spoons.map(x => `<li>${esc(x[0])} … ${esc(x[1])}</li>`).join('')}</ul>
   ${d.cuts.length ? `<h3>使う切り方</h3><p>${d.cuts.map(c => esc(CUT[c][2])).join('・')}</p>` : ''}
   <h3>手順</h3><table class="tl">${d.steps.map(s => `<tr><td>${s.at}分〜</td><td>${devTag(s.dev)}${esc(s.text)}<div class="why">なぜ: ${esc(s.why)}〔${esc(KATA[s.kata] || '')}〕</div></td></tr>`).join('')}</table></div>
-  <button class="sub-btn" onclick="go('dishes')">料理カードの一覧へ</button>`;
+  <button class="sub-btn" onclick="backToList()">料理の一覧へもどる</button>`;
 };
 
 V.log = () => {

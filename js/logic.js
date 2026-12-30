@@ -16,7 +16,9 @@
   function pickMeal(dishes, opt) {
     const { date, slot, history = [], skip = 0 } = opt;
     const by = {}; dishes.forEach(d => { by[d.id] = d; });
-    const mains = dishes.filter(d => d.type === 'main'), sides = dishes.filter(d => d.type === 'side'), soups = dishes.filter(d => d.type === 'soup');
+    // 品数が多い時は、その日・その食事の候補を先に絞る(全部の組み合わせを調べると遅くなるため)。絞り方は日付で決まるので、同じ日は同じ候補になる
+    const some = (type, n) => { const a = dishes.filter(d => d.type === type); return a.length <= n ? a : a.map(d => [hash(date + slot + type + d.id), d]).sort((x, y) => x[0] - y[0]).slice(0, n).map(x => x[1]); };
+    const mains = some('main', 28), sides = some('side', 18), soups = some('soup', 12);
     const past = history.filter(h => before(h, date, slot)).sort((a, b) => (a.date + SLOT[a.slot]) < (b.date + SLOT[b.slot]) ? -1 : 1);
     const prev = past[past.length - 1];
     const isHeavy = (h) => h.ids.some(i => by[i] && by[i].type === 'main' && by[i].heavy);
@@ -71,9 +73,8 @@
       const m1 = T - order[1].minutes, m2 = T - order[2].minutes;
       for (let a = m1; a >= 0; a--) for (let b = m2; b >= 0; b--) {
         const offs = [o0, a, b];
-        if (fireOver(offs)) continue;
         const cost = 2 * (T - base) + order.reduce((c, d, i) => c + coolW(d) * (T - offs[i] - last(d)), 0);
-        if (!best || cost < best.cost) best = { T, offs, cost };
+        if ((!best || cost < best.cost) && !fireOver(offs)) best = { T, offs, cost };
       }
     }
     let warn = null;
